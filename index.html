@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>3D Cinema Intro — NSX STUDIO</title>
+  <meta name="description" content="Turn your photos and music into a 36.5s 3D cinema intro directly in Chrome. Built by NSX STUDIO.">
+  <meta name="theme-color" content="#09090d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="3D Cinema Intro — NSX STUDIO">
+  <meta property="og:description" content="Turn your photos and music into a 36.5s 3D cinema intro directly in Chrome. Classic Red and Doomsday Green themes. Built by NSX STUDIO.">
+  <meta property="og:url" content="https://nsxstudio.github.io/3d-cinema-intro/">
+  <meta property="og:site_name" content="NSX STUDIO">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="3D Cinema Intro — NSX STUDIO">
+  <meta name="twitter:description" content="Turn your photos and music into a 36.5s 3D cinema intro directly in Chrome. Built by NSX STUDIO.">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+  <style>
+    :root {
+      --accent: #e11d2a;
+      --accent-2: #ff5b37;
+      --accent-glow: rgba(225, 29, 42, 0.34);
+      --accent-soft: rgba(225, 29, 42, 0.14);
+      --bg: #07070b;
+      --card: rgba(18, 18, 25, 0.74);
+      --card-border: rgba(255, 255, 255, 0.10);
+      --surface: rgba(255, 255, 255, 0.048);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --text: #f5f6fa;
+      --muted: #9aa0b0;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.green {
+      --accent: #00c45a;
+      --accent-2: #38ef7d;
+      --accent-glow: rgba(0, 196, 90, 0.32);
+      --accent-soft: rgba(0, 196, 90, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .ambient::before,
+    .ambient::after {
+      content: "";
+      position: absolute;
+      width: 58vmax;
+      height: 58vmax;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.42;
+      transition: background 0.65s var(--ease), transform 0.65s var(--ease);
+    }
+    .ambient::before {
+      top: -22vmax;
+      left: -14vmax;
+      background: radial-gradient(circle, var(--accent), transparent 68%);
+    }
+    .ambient::after {
+      bottom: -24vmax;
+      right: -16vmax;
+      background: radial-gradient(circle, var(--accent-2), transparent 70%);
+      opacity: 0.22;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px 28px;
+    }
+
+    .card {
+      width: min(510px, 100%);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 26px;
+      padding: 22px 20px 20px;
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 0.45s var(--ease), box-shadow 0.45s var(--ease);
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .studio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--text);
+      transition: background 0.4s var(--ease);
+    }
+    .studio-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      transition: background 0.4s var(--ease), box-shadow 0.4s var(--ease);
+    }
+    .spec-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+
+    .title-wrap {
+      margin-bottom: 16px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+    }
+    .title-wrap p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .theme-switch {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 15px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+      user-select: none;
+    }
+    .theme-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 20px var(--accent-glow);
+      transition: transform 0.38s var(--ease), background 0.38s var(--ease), box-shadow 0.38s var(--ease);
+      z-index: 0;
+    }
+    body.green .theme-thumb {
+      transform: translateX(100%);
+    }
+    .theme-btn {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: color 0.25s ease, transform 0.15s ease;
+    }
+    .theme-btn.active { color: #fff; }
+    .theme-btn:active { transform: scale(0.97); }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+    .char-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .char-count.ok { color: var(--ok); }
+    .char-count.warn { color: var(--warn); }
+
+    .text-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: var(--surface);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .text-input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: none;
+    }
+    .text-input:focus {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .upload-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 13px 13px 12px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.18s var(--ease), background 0.25s ease, border-color 0.25s ease;
+    }
+    .upload-tile:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .upload-tile:active { transform: scale(0.975); }
+    .upload-tile.ready {
+      border-color: rgba(34, 197, 94, 0.42);
+      background: rgba(34, 197, 94, 0.07);
+    }
+    .upload-tile.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.07);
+    }
+    .tile-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tile-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+    .tile-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .tile-badge.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .tile-badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .tile-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .tile-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cfd4e2;
+      margin-bottom: 14px;
+      min-height: 40px;
+    }
+    .notice.warn {
+      background: rgba(245, 158, 11, 0.10);
+      border-color: rgba(245, 158, 11, 0.30);
+      color: #fde68a;
+    }
+    .notice.ok {
+      background: rgba(34, 197, 94, 0.09);
+      border-color: rgba(34, 197, 94, 0.28);
+      color: #bbf7d0;
+    }
+    .notice svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 9px;
+      align-items: stretch;
+    }
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 10px 28px var(--accent-glow);
+      transition: transform 0.16s var(--ease), opacity 0.25s ease, box-shadow 0.35s var(--ease), filter 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.975); }
+    .btn-primary:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-icon {
+      width: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.16s var(--ease), background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-icon:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.20);
+    }
+    .btn-icon:active { transform: scale(0.93); }
+    .btn-icon.danger:hover {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.32s var(--ease); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .render-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .render-title {
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .toggle-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .toggle-preview:active { transform: scale(0.96); }
+
+    .preview-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-box.hidden-preview canvas { opacity: 0; }
+    .preview-placeholder {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .preview-box.hidden-preview .preview-placeholder { display: flex; }
+    #liveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .render-tip {
+      font-size: 12px;
+      color: #d6dbe8;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+    .progress-phase { color: var(--text); }
+    .progress-pct { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.12s linear;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .btn-ghost:hover { background: var(--surface-hover); }
+    .btn-ghost:active { transform: scale(0.98); }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e5e7eb;
+      margin-bottom: 12px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .video-wrap {
+      width: 100%;
+      background: #000;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    #resultVideo {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #000;
+      border-radius: 12px;
+      outline: none;
+    }
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .footer {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    .footer a:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.20);
+    }
+    .footer a:active { transform: scale(0.96); }
+
+    #gl {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1280px;
+      height: 720px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 420px) {
+      .card { padding: 18px 15px 16px; border-radius: 22px; }
+      .grid-2, .upload-grid, .result-actions { grid-template-columns: 1fr; }
+    }
+  
+    .ambient { display: none; }
+    #bgFx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .shell { position: relative; z-index: 1; }
+    .wave { position: fixed; left: 50%; top: 30%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; pointer-events: none; z-index: 2;
+      border: 3px solid var(--fx); box-shadow: 0 0 40px var(--fx), inset 0 0 30px var(--fx); animation: wave .9s ease-out forwards; }
+    @keyframes wave { to { transform: scale(48); opacity: 0; } }
+    body { --fx: #ff6a3d; } body.green { --fx: #2fe096; }
+    .card { transition: box-shadow .5s, border-color .5s; }
+    .card.ready { border-color: var(--fx); animation: ready 2.6s ease-in-out infinite; }
+    @keyframes ready { 50% { box-shadow: 0 0 36px -6px var(--fx); } }
+    .theme-thumb { transition: transform .5s cubic-bezier(.34,1.56,.64,1), background .4s; box-shadow: 0 0 18px var(--fx); }
+    .btn-primary { position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.34,1.56,.64,1), filter .2s, box-shadow .2s; }
+    .btn-primary:not(:disabled)::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+      background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%); animation: glint 3.8s ease-in-out infinite; }
+    @keyframes glint { 55%, 100% { transform: translateX(100%); } }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 8px 30px -6px var(--fx); }
+    .btn-primary:active:not(:disabled), .btn-ghost:active, .upload-tile:active { transform: scale(.97); }
+    .view.active > * { animation: rise .45s ease-out backwards; }
+    .view.active > :nth-child(2) { animation-delay: .06s; } .view.active > :nth-child(3) { animation-delay: .12s; }
+    .view.active > :nth-child(4) { animation-delay: .18s; } .view.active > :nth-child(n+5) { animation-delay: .24s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    .strip-wrap { margin: 10px 0; } .strip-wrap[hidden] { display: none; }
+    .strip-count { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--fx); margin-bottom: 6px; }
+    .strip { display: flex; gap: 6px; overflow-x: auto; padding: 0 14px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+    .strip canvas { flex: 0 0 48px; width: 48px; height: 60px; border-radius: 8px; }
+    .preview-box { border: 7px solid #15161c; border-radius: 16px; box-shadow: 0 0 0 1px #3a3d47, 0 0 44px -8px var(--fx); }
+    .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; padding: 0; list-style: none; font-size: 11px; text-align: center; }
+    .acts li { padding-top: 6px; border-top: 3px solid rgba(255,255,255,.14); opacity: .5; }
+    .acts li.done { border-color: var(--fx); opacity: .75; }
+    .acts li.on { border-color: var(--fx); opacity: 1; text-shadow: 0 0 10px var(--fx); }
+    .progress-fill { position: relative; overflow: hidden; }
+    .progress-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.7), transparent 70%); animation: glint 1.6s linear infinite; }
+    #resultVideo { animation: reveal 1.8s ease-out; }
+    @keyframes reveal { 30% { box-shadow: 0 0 56px 4px var(--fx); } }
+    .theme-badge { display: inline-block; font-size: 12px; padding: 2px 10px; margin-left: 6px; border-radius: 99px; border: 1px solid var(--fx); }
+    #btnShare[hidden] { display: none; }
+
+    #bgFx { overflow: hidden; background: #0d0305; transition: background .6s; }
+    body.green #bgFx { background: #010704; }
+    .rays { position: absolute; inset: -20% -60%; animation: drift 14s linear infinite alternate;
+      background: repeating-linear-gradient(115deg, transparent 0 90px, rgba(225,35,45,.13) 150px, transparent 210px 290px, rgba(255,180,70,.09) 340px, transparent 390px 480px); }
+    body.green .rays { background: repeating-linear-gradient(115deg, transparent 0 100px, rgba(35,215,120,.11) 170px, transparent 240px 330px, rgba(190,230,70,.08) 380px, transparent 430px 520px); }
+    @keyframes drift { from { transform: translate3d(-14%,0,0); } to { transform: translate3d(14%,0,0); } }
+    .lancets, .relief { display: none; }
+    body.green .lancets { display: flex; position: absolute; inset: 4% 4% 24%; justify-content: space-between; align-items: flex-end; }
+    .lancets b { width: 7%; max-width: 54px; height: 62%; clip-path: polygon(50% 0, 100% 14%, 100% 100%, 0 100%, 0 14%); animation: glow 5s ease-in-out infinite alternate;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 2px, transparent 2px 26px), linear-gradient(90deg, transparent 47%, rgba(0,0,0,.7) 47% 53%, transparent 53%), linear-gradient(#d6e85a, #25c878 55%, rgba(10,80,45,0)); }
+    .lancets b:nth-child(3) { height: 100%; width: 10%; max-width: 76px; }
+    .lancets b:nth-child(even) { height: 78%; animation-delay: -2.5s; }
+    @keyframes glow { from { opacity: .16; } to { opacity: .4; } }
+    body.green .relief { display: block; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 120px); animation: sink 16s linear infinite;
+      background: repeating-linear-gradient(0deg, rgba(60,200,130,.14) 0 1px, rgba(0,0,0,.5) 1px 9px, rgba(60,200,130,.07) 9px 10px, transparent 10px 120px); }
+    @keyframes sink { from { transform: translate3d(0,-120px,0); } to { transform: none; } }
+    #bgFx i { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: #ffc45a; box-shadow: 0 0 8px 2px rgba(255,120,40,.7); animation: rise-mote linear infinite; }
+    body.green #bgFx i:nth-of-type(odd) { background: #6cffba; box-shadow: 0 0 8px 2px rgba(30,210,130,.7); }
+    @keyframes rise-mote { 10%, 80% { opacity: .8; } from { opacity: 0; } to { transform: translate3d(30px,-108vh,0); opacity: 0; } }
+    .audio-wrap { position: relative; display: grid; }
+    #btnPreview { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--fx); background: #111218; color: #fff; }
+    #btnPreview[hidden], #audioSheet[hidden] { display: none; }
+    #btnPreview.playing { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 7px transparent; } from, to { box-shadow: 0 0 0 0 var(--fx); } }
+    #audioSheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.66); }
+    .sheet { width: min(360px, 100%); padding: 18px; border-radius: 22px; border: 1px solid var(--fx); background: rgba(18,18,24,.9); backdrop-filter: blur(16px); box-shadow: 0 0 40px -10px var(--fx); }
+    .sheet h2 { font-size: 17px; margin: 0 0 12px; }
+    .sheet button { display: block; width: 100%; margin-top: 10px; padding: 13px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; font: inherit; text-align: left; }
+    .sheet small { display: block; opacity: .65; margin-top: 3px; }
+    .sheet #sheetClose { text-align: center; background: none; }
+    @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div id="bgFx" aria-hidden="true"><div class="lancets"><b></b><b></b><b></b><b></b><b></b></div><div class="relief"></div><div class="rays"></div></div>
+  <canvas id="gl" width="1280" height="720"></canvas>
+
+  <div id="audioSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <h2 id="sheetTitle">Add Background Audio</h2>
+      <button id="pickAudio" type="button">Import Audio File<small>Choose an MP3, M4A, or WAV file</small></button>
+      <button id="pickVideo" type="button">Extract Audio from Video<small>Pick any MP4, MOV, or WebM video</small></button>
+      <button id="sheetClose" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <section class="card">
+      <div class="brand-bar">
+        <div class="studio-pill"><span class="studio-dot"></span>NSX STUDIO</div>
+        <span class="spec-tag">2.39:1 Cinema · 36.5s</span>
+      </div>
+
+      <div id="viewSetup" class="view active">
+        <div class="title-wrap">
+          <h1>3D Cinema Intro Generator</h1>
+          <p>Create a studio-grade 3D title intro from your photos &amp; music right in Chrome. Everything stays 100% private on your device.</p>
+        </div>
+
+        <div class="theme-switch" role="tablist" aria-label="Intro Theme">
+          <div class="theme-thumb"></div>
+          <button id="btnRed" class="theme-btn active" type="button">
+            <span class="swatch" style="background:#ff2a36"></span>Classic Red
+          </button>
+          <button id="btnGreen" class="theme-btn" type="button">
+            <span class="swatch" style="background:#00e067"></span>Doomsday Green
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-head">
+              <span>MAIN TITLE (A–Z, 0–9)</span>
+              <span id="c1" class="char-count">3 / 3–9</span>
+            </span>
+            <input id="inFirst" class="text-input" type="text" maxlength="9" value="NSX" placeholder="e.g. ALEX or 2026" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span class="field-head">
+              <span>SUBTITLE (OPTIONAL)</span>
+              <span id="c2" class="char-count">6 / 0–9</span>
+            </span>
+            <input id="inLast" class="text-input" type="text" maxlength="9" value="STUDIO" placeholder="e.g. RECAP" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+
+        <div class="upload-grid">
+          <button id="btnPhotos" class="upload-tile" type="button">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </div>
+              <span id="badgePhotos" class="tile-badge">0 / 10 min</span>
+            </div>
+            <div class="tile-title">Select Photos</div>
+            <div id="subPhotos" class="tile-sub">Choose 10 to 25 images</div>
+          </button>
+
+          <div class="audio-wrap"><button id="btnAudio" class="upload-tile" type="button">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <span id="badgeAudio" class="tile-badge">Optional</span>
+            </div>
+            <div class="tile-title">Select Audio</div>
+            <div id="subAudio" class="tile-sub">MP3/M4A or extract from MP4</div>
+          </button><button id="btnPreview" type="button" aria-label="Play audio preview" hidden></button></div>
+        </div>
+
+        <div id="stripWrap" class="strip-wrap" hidden><span id="stripCount" class="strip-count"></span><div id="strip" class="strip"></div></div>
+        <div id="noticeBox" class="notice">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span id="statusText">Add 10–25 photos to get started. Audio is optional (36–37s recommended).</span>
+        </div>
+
+        <div class="actions">
+          <button id="btnGenerate" class="btn-primary" type="button" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <span>Generate Intro</span>
+          </button>
+          <button id="btnShuffle" class="btn-icon" type="button" title="Shuffle Photo Order" aria-label="Shuffle Photos">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button id="btnReset" class="btn-icon danger" type="button" title="Clear Saved Media" aria-label="Clear Saved Media">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+
+        <input hidden type="file" id="inPhotos" accept="image/*" multiple>
+        <input hidden type="file" id="inAudio" accept="audio/*">
+        <input hidden type="file" id="inVideo" accept="video/*">
+      </div>
+
+      <div id="viewRender" class="view">
+        <div class="render-head">
+          <div class="render-title"><span class="pulse-dot"></span>Rendering 3D Intro</div>
+          <button id="btnTogglePreview" class="toggle-preview" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="previewToggleLabel">Hide Preview</span>
+          </button>
+        </div>
+
+        <div id="previewBox" class="preview-box">
+          <canvas id="liveCanvas" width="1280" height="720"></canvas>
+          <div class="preview-placeholder">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span>Live preview hidden (still rendering)</span>
+          </div>
+        </div>
+
+        <div class="render-tip">
+          Rendering frame-by-frame for crisp quality. This can take 1–2 minutes depending on your device — please keep this screen open and do not close the browser.
+        </div>
+
+        <div class="progress-meta">
+          <span id="renderPhase" class="progress-phase">Preparing 3D scene…</span>
+          <span id="renderPct" class="progress-pct">0%</span>
+        </div>
+        <ol id="acts" class="acts"><li>Act 1 · Comics</li><li>Act 2 · Montage</li><li>Act 3 · Monolith</li><li>Act 4 · Lockup</li></ol>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+
+        <button id="btnCancel" class="btn-ghost" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Cancel Render</span>
+        </button>
+      </div>
+
+      <div id="viewResult" class="view">
+        <div class="render-head">
+          <div class="render-title">Your Intro Is Ready</div>
+          <span id="resultSize" class="spec-tag">36.5s</span><span id="resultTheme" class="theme-badge"></span>
+        </div>
+
+        <div class="file-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+          <span id="resultFileName">NSX_STUDIO.mp4</span>
+        </div>
+
+        <div class="video-wrap">
+          <video id="resultVideo" controls playsinline preload="metadata"></video>
+        </div>
+
+        <div class="result-actions">
+          <button id="btnDownload" class="btn-primary" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download Video</span>
+          </button>
+          <button id="btnShare" class="btn-ghost" type="button" hidden>Share Video</button>
+        <button id="btnAgain" class="btn-ghost" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>Create Another</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <a href="https://github.com/nsxstudio/3d-cinema-intro" target="_blank" rel="noopener noreferrer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.16v3.2c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <span>Built by NSX STUDIO · Star on GitHub</span>
+      </a>
+    </footer>
+  </main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = window.THREE;
+  const clamp = x => Math.min(1, Math.max(0, x));
+  const sm = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const DURATION = 36.5;
+  const FPS = 30;
+  const TOTAL_FRAMES = Math.round(DURATION * FPS);
+  const MIN_PHOTOS = 10;
+  const MAX_PHOTOS = 25;
+  const W = 1280;
+  const H = 720;
+
+  let photos = [];
+  let audioBlob = null;
+  let audioBuffer = null;
+  let audioTrimStart = 0;
+  let audioDuration = 0;
+  let theme = 'red';
+  let firstName = 'NSX';
+  let lastName = 'STUDIO';
+  let showLivePreview = true;
+  let isRendering = false;
+  let cancelRequested = false;
+  let resultUrl = null;
+  let resultFilename = 'NSX_STUDIO.mp4';
+
+  const db = new Promise((ok, no) => {
+    const r = indexedDB.open('NSXStudioCinemaIntroDB_v3', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('media');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = no;
+  });
+  const op = async (mode, fn) => {
+    try {
+      const d = await db;
+      return await new Promise((ok, no) => {
+        const tx = d.transaction('media', mode);
+        const q = fn(tx.objectStore('media'));
+        tx.oncomplete = () => ok(q.result);
+        tx.onerror = tx.onabort = no;
+      });
+    } catch { return null; }
+  };
+  const put = (k, v) => op('readwrite', s => s.put(v, k));
+  const get = k => op('readonly', s => s.get(k));
+
+  const loadImg = src => new Promise(ok => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => ok(null);
+    i.src = src;
+  });
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return [c, c.getContext('2d')];
+  }
+
+  function cover(g, s, w, h, vy = 0.14) {
+    const sw = s.naturalWidth || s.width;
+    const sh = s.naturalHeight || s.height;
+    const k = Math.max(w / sw, h / sh);
+    g.drawImage(s, (w - sw * k) / 2, (h - sh * k) * vy, sw * k, sh * k);
+  }
+
+  function sampleTint(img, fallback) {
+    try {
+      const [, g] = makeCanvas(1, 1);
+      g.drawImage(img, img.width * 0.2, img.height * 0.2, img.width * 0.6, img.height * 0.6, 0, 0, 1, 1);
+      const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+      const boost = v => Math.min(255, Math.round(v * 1.15 + 32));
+      return `rgb(${boost(r)},${boost(gr)},${boost(b)})`;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function spreadPhotos(list) {
+    if (list.length <= 2) return list.slice();
+    const col = img => {
+      const [, g] = makeCanvas(1, 1);
+      g.drawImage(img, img.width * 0.25, img.height * 0.3, img.width * 0.5, img.height * 0.4, 0, 0, 1, 1);
+      return g.getImageData(0, 0, 1, 1).data;
+    };
+    const rest = list.map(i => ({ i, c: col(i), r: Math.random() })).sort((a, b) => a.r - b.r);
+    const out = rest.splice(0, 1);
+    while (rest.length) {
+      const l = out[out.length - 1].c;
+      let bestIdx = 0, bestDist = -1;
+      rest.forEach((o, idx) => {
+        const d = Math.hypot(o.c[0] - l[0], o.c[1] - l[1], o.c[2] - l[2]) + Math.random() * 35;
+        if (d > bestDist) { bestDist = d; bestIdx = idx; }
+      });
+      out.push(rest.splice(bestIdx, 1)[0]);
+    }
+    return out.map(o => o.i);
+  }
+
+  function showView(id) {
+    ['viewSetup', 'viewRender', 'viewResult'].forEach(v => $(v).classList.toggle('active', v === id));
+  }
+
+  function setNotice(text, type = '') {
+    $('noticeBox').className = 'notice' + (type ? ' ' + type : '');
+    $('statusText').textContent = text;
+  }
+
+  function sanitizeName(str) {
+    return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+  }
+
+  function updateUI(customMsg, customType) {
+    firstName = sanitizeName($('inFirst').value);
+    lastName = sanitizeName($('inLast').value);
+    if ($('inFirst').value !== firstName) $('inFirst').value = firstName;
+    if ($('inLast').value !== lastName) $('inLast').value = lastName;
+
+    const fOk = firstName.length >= 3 && firstName.length <= 9;
+    const pOk = photos.length >= MIN_PHOTOS;
+    syncFx(fOk && pOk);
+
+    $('c1').textContent = `${firstName.length} / 3–9`;
+    $('c1').className = 'char-count ' + (fOk ? 'ok' : 'warn');
+    $('c2').textContent = `${lastName.length} / 0–9`;
+    $('c2').className = 'char-count' + (lastName.length ? ' ok' : '');
+
+    const bp = $('badgePhotos');
+    const tp = $('btnPhotos');
+    if (photos.length === 0) {
+      bp.textContent = `0 / ${MIN_PHOTOS} min`;
+      bp.className = 'tile-badge';
+      tp.className = 'upload-tile';
+      $('subPhotos').textContent = `Choose ${MIN_PHOTOS} to ${MAX_PHOTOS} images`;
+    } else if (photos.length < MIN_PHOTOS) {
+      bp.textContent = `${photos.length} / ${MIN_PHOTOS} min`;
+      bp.className = 'tile-badge warn';
+      tp.className = 'upload-tile warn';
+      $('subPhotos').textContent = `Add ${MIN_PHOTOS - photos.length} more photo${MIN_PHOTOS - photos.length === 1 ? '' : 's'}`;
+    } else {
+      bp.textContent = `${photos.length} ready`;
+      bp.className = 'tile-badge ok';
+      tp.className = 'upload-tile ready';
+      $('subPhotos').textContent = 'Tap to replace photos';
+    }
+
+    const ba = $('badgeAudio');
+    const ta = $('btnAudio');
+    if (!audioBuffer) {
+      ba.textContent = 'Optional';
+      ba.className = 'tile-badge';
+      ta.className = 'upload-tile';
+      $('subAudio').textContent = 'MP3/M4A or extract from MP4';
+    } else {
+      const eff = Math.max(0, audioDuration - audioTrimStart);
+      const exact = eff >= 36.0 && eff <= 37.2;
+      ba.textContent = `${eff.toFixed(1)}s`;
+      ba.className = 'tile-badge ' + (exact ? 'ok' : 'warn');
+      ta.className = 'upload-tile ' + (exact ? 'ready' : 'warn');
+      $('subAudio').textContent = exact ? 'Exact duration match' : (eff > 37.2 ? 'Will auto-trim to 36.5s' : 'Ends muted after ' + eff.toFixed(0) + 's');
+    }
+
+    $('btnGenerate').disabled = !(fOk && pOk && T);
+
+    if (customMsg) {
+      setNotice(customMsg, customType || '');
+      return;
+    }
+    if (!T) {
+      setNotice('Three.js failed to load. Check your internet connection and reload.', 'warn');
+    } else if (!fOk) {
+      setNotice('Enter a Main Title with at least 3 characters (A–Z or 0–9).', 'warn');
+    } else if (!pOk) {
+      setNotice(`Select at least ${MIN_PHOTOS} photos (${photos.length}/${MIN_PHOTOS} loaded). Between ${MIN_PHOTOS} and ${MAX_PHOTOS} photos gives the best 3D variety.`, photos.length ? 'warn' : '');
+    } else if (!audioBuffer) {
+      setNotice('Photos ready! No audio selected — it will export a clean silent 36.5s video. Adding a 36–37s track is recommended.', '');
+    } else {
+      const eff = Math.max(0, audioDuration - audioTrimStart);
+      if (eff > 37.2) {
+        setNotice(`Audio is ${eff.toFixed(1)}s (video is 36s). You can upload a 36–37s clip, or press Generate now and it will smart-cut cleanly to 36.5s with a smooth fade-out.`, 'warn');
+      } else if (eff < 36.0) {
+        const rem = Math.max(0.5, DURATION - eff);
+        setNotice(`Audio is ${eff.toFixed(1)}s (video is 36s). Upload a 36–37s track for full coverage, or continue and the final ${rem.toFixed(1)}s will fade cleanly to silence.`, 'warn');
+      } else {
+        setNotice(`All set! ${photos.length} photos + ${eff.toFixed(1)}s audio ready to generate.`, 'ok');
+      }
+    }
+  }
+
+  function setTheme(t) {
+    theme = t === 'green' ? 'green' : 'red';
+    try { localStorage.nsx_cinema_theme = theme; } catch {}
+    document.body.classList.toggle('green', theme === 'green');
+    $('btnRed').classList.toggle('active', theme === 'red');
+    $('btnGreen').classList.toggle('active', theme === 'green');
+  }
+
+  function leadTrim(buf) {
+    const ch = buf.getChannelData(0);
+    let first = 0;
+    for (let i = 0; i < Math.min(ch.length, buf.sampleRate * 4); i += 64) {
+      if (Math.abs(ch[i]) > 0.012) { first = i; break; }
+    }
+    const lead = first / buf.sampleRate;
+    return lead > 0.25 ? Math.max(0, lead - 0.08) : 0;
+  }
+
+  // keeps a bit past 37s so a reload still reports the smart cut
+  function toWav(buf, from) {
+    const sr = buf.sampleRate, start = Math.floor(from * sr);
+    const frames = Math.min(buf.length - start, Math.ceil(37.5 * sr));
+    const chans = Math.min(2, buf.numberOfChannels);
+    const data = new DataView(new ArrayBuffer(44 + frames * chans * 2));
+    const text = (at, str) => [...str].forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); data.setUint32(4, data.byteLength - 8, true); text(8, 'WAVEfmt ');
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, chans, true);
+    data.setUint32(24, sr, true); data.setUint32(28, sr * chans * 2, true);
+    data.setUint16(32, chans * 2, true); data.setUint16(34, 16, true);
+    text(36, 'data'); data.setUint32(40, frames * chans * 2, true);
+    for (let c = 0; c < chans; c++) {
+      const src = buf.getChannelData(c);
+      for (let i = 0; i < frames; i++) {
+        data.setInt16(44 + (i * chans + c) * 2, Math.max(-1, Math.min(1, src[start + i])) * 32767, true);
+      }
+    }
+    return new Blob([data], { type: 'audio/wav' });
+  }
+
+  async function analyzeAudio(blob) {
+    stopPreview();
+    audioBlob = blob;
+    setNotice('Analyzing audio track…', '');
+    try {
+      const arr = await blob.arrayBuffer();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      const decoded = await ctx.decodeAudioData(arr.slice(0));
+      await ctx.close();
+      audioBuffer = decoded;
+      audioDuration = decoded.duration;
+      audioTrimStart = leadTrim(decoded);
+      updateUI();
+    } catch {
+      audioBuffer = null;
+      audioBlob = null;
+      audioDuration = 0;
+      audioTrimStart = 0;
+      updateUI('Could not decode that audio file. Please try a standard MP3, M4A, or WAV file.', 'warn');
+    }
+  }
+
+  $('btnRed').onclick = () => setTheme('red');
+  $('btnGreen').onclick = () => setTheme('green');
+  $('inFirst').oninput = () => { try { localStorage.nsx_first = sanitizeName($('inFirst').value); } catch {} updateUI(); };
+  $('inLast').oninput = () => { try { localStorage.nsx_last = sanitizeName($('inLast').value); } catch {} updateUI(); };
+  $('btnPhotos').onclick = () => $('inPhotos').click();
+
+  $('inPhotos').onchange = async e => {
+    const files = [...e.target.files].slice(0, MAX_PHOTOS);
+    e.target.value = '';
+    if (!files.length) return;
+    const out = [], imgs = [];
+    for (let idx = 0; idx < files.length; idx++) {
+      setNotice(`Optimizing photo ${idx + 1} of ${files.length}…`, '');
+      let srcImg = null;
+      try {
+        if (window.createImageBitmap) {
+          srcImg = await createImageBitmap(files[idx], { imageOrientation: 'from-image' });
+        }
+      } catch {}
+      if (!srcImg) {
+        const u = URL.createObjectURL(files[idx]);
+        srcImg = await loadImg(u);
+        URL.revokeObjectURL(u);
+      }
+      if (!srcImg) continue;
+      const sw = srcImg.width || srcImg.naturalWidth;
+      const sh = srcImg.height || srcImg.naturalHeight;
+      const k = Math.min(1, 1600 / Math.max(sw, sh));
+      const [c, g] = makeCanvas(Math.max(1, (sw * k) | 0), Math.max(1, (sh * k) | 0));
+      g.drawImage(srcImg, 0, 0, c.width, c.height);
+      if (srcImg.close) srcImg.close();
+      const d = c.toDataURL('image/jpeg', 0.93);
+      out.push(d);
+      const loaded = await loadImg(d);
+      if (loaded) imgs.push(loaded);
+    }
+    if (!imgs.length) return;
+    photos = spreadPhotos(imgs);
+    await put('photos_b64', out);
+    updateUI();
+  };
+
+  $('inAudio').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    await analyzeAudio(f);
+    if (audioBlob) await put('audio_blob', audioBlob);
+  };
+
+  $('btnShuffle').onclick = () => {
+    if (!photos.length) return;
+    photos = spreadPhotos(photos);
+    updateUI('Photo sequence shuffled for a fresh visual order.', 'ok');
+  };
+
+  $('btnReset').onclick = async () => {
+    await op('readwrite', s => s.clear());
+    photos = [];
+    audioBlob = null;
+    audioBuffer = null;
+    audioDuration = 0;
+    audioTrimStart = 0;
+    updateUI('Cleared saved photos and audio.');
+  };
+
+  $('btnTogglePreview').onclick = () => {
+    showLivePreview = !showLivePreview;
+    $('previewBox').classList.toggle('hidden-preview', !showLivePreview);
+    $('previewToggleLabel').textContent = showLivePreview ? 'Hide Preview' : 'Show Preview';
+  };
+
+  $('btnAgain').onclick = () => {
+    $('resultVideo').pause();
+    showView('viewSetup');
+    updateUI();
+  };
+
+  $('btnDownload').onclick = () => {
+    if (!resultUrl) return;
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = resultFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const FONT = {
+    A: [5.4, '0,0 1.7,0 2.05,2.5 3.35,2.5 3.7,0 5.4,0 4.05,10 1.35,10', '2.25,4.1 3.15,4.1 2.85,7.8 2.55,7.8'],
+    B: [5.0, '0,0 4.1,0 5,.9 5,4.1 4.2,5 5,5.9 5,9.1 4.1,10 0,10', '1.65,1.55 3.25,1.55 3.25,4.25 1.65,4.25', '1.65,5.75 3.25,5.75 3.25,8.45 1.65,8.45'],
+    C: [5.0, '.9,0 4.1,0 5,.9 5,3.5 3.3,3.5 3.3,1.65 1.7,1.65 1.7,8.35 3.3,8.35 3.3,6.5 5,6.5 5,9.1 4.1,10 .9,10 0,9.1 0,.9'],
+    D: [5.1, '0,0 4.0,0 5.1,1.1 5.1,8.9 4.0,10 0,10', '1.7,1.65 3.35,1.65 3.35,8.35 1.7,8.35'],
+    E: [4.6, '0,0 4.6,0 4.6,1.65 1.7,1.65 1.7,4.2 4.1,4.2 4.1,5.8 1.7,5.8 1.7,8.35 4.6,8.35 4.6,10 0,10'],
+    F: [4.5, '0,0 1.7,0 1.7,4.2 4.0,4.2 4.0,5.8 1.7,5.8 1.7,8.35 4.5,8.35 4.5,10 0,10'],
+    G: [5.1, '.9,0 4.2,0 5.1,.9 5.1,5.5 2.6,5.5 2.6,3.9 3.4,3.9 3.4,1.65 1.7,1.65 1.7,8.35 3.4,8.35 3.4,6.7 5.1,6.7 5.1,9.1 4.2,10 .9,10 0,9.1 0,.9'],
+    H: [5.2, '0,0 1.7,0 1.7,4.15 3.5,4.15 3.5,0 5.2,0 5.2,10 3.5,10 3.5,5.85 1.7,5.85 1.7,10 0,10'],
+    I: [2.2, '0,0 2.2,0 2.2,10 0,10'],
+    J: [4.8, '.9,0 3.9,0 4.8,.9 4.8,10 3.1,10 3.1,1.65 1.7,1.65 1.7,3.4 0,3.4 0,.9'],
+    K: [5.2, '0,0 1.7,0 1.7,4.0 3.4,0 5.2,0 3.15,5.0 5.2,10 3.4,10 1.7,6.0 1.7,10 0,10'],
+    L: [4.5, '0,0 4.5,0 4.5,1.7 1.7,1.7 1.7,10 0,10'],
+    M: [6.0, '0,0 1.65,0 1.65,6.2 2.55,2.5 3.45,2.5 4.35,6.2 4.35,0 6.0,0 6.0,10 4.25,10 3.0,5.2 1.75,10 0,10'],
+    N: [5.2, '0,0 1.7,0 1.7,6.2 3.5,0 5.2,0 5.2,10 3.5,10 3.5,3.8 1.7,10 0,10'],
+    O: [5.1, '.9,0 4.2,0 5.1,.9 5.1,9.1 4.2,10 .9,10 0,9.1 0,.9', '1.7,1.65 3.4,1.65 3.4,8.35 1.7,8.35'],
+    P: [5.0, '0,0 1.7,0 1.7,4.0 4.1,4.0 5.0,4.9 5.0,9.1 4.1,10 0,10', '1.7,5.6 3.3,5.6 3.3,8.35 1.7,8.35'],
+    Q: [5.2, '.9,0 3.6,0 4.3,-.7 5.3,.2 4.8,.9 5.1,1.2 5.1,9.1 4.2,10 .9,10 0,9.1 0,.9', '1.7,1.65 3.4,1.65 3.4,8.35 1.7,8.35'],
+    R: [5.1, '0,0 1.7,0 1.7,4.0 2.55,4.0 3.45,0 5.15,0 4.15,4.25 5.0,5.1 5.0,9.1 4.1,10 0,10', '1.7,5.6 3.3,5.6 3.3,8.35 1.7,8.35'],
+    S: [5.0, '.9,0 4.1,0 5,.9 5,4.7 4.1,5.6 1.7,6.35 1.7,8.35 3.3,8.35 3.3,6.8 5,6.8 5,9.1 4.1,10 .9,10 0,9.1 0,5.3 .9,4.4 3.3,3.65 3.3,1.65 1.7,1.65 1.7,3.2 0,3.2 0,.9'],
+    T: [5.0, '1.65,0 3.35,0 3.35,8.3 5.0,8.3 5.0,10 0,10 0,8.3 1.65,8.3'],
+    U: [5.1, '.9,0 4.2,0 5.1,.9 5.1,10 3.4,10 3.4,1.65 1.7,1.65 1.7,10 0,10 0,.9'],
+    V: [5.3, '1.55,0 3.75,0 5.3,10 3.55,10 2.65,2.6 1.75,10 0,10'],
+    W: [6.4, '1.0,0 2.45,0 3.2,4.6 3.95,0 5.4,0 6.4,10 4.75,10 4.35,3.2 3.75,7.4 2.65,7.4 2.05,3.2 1.65,10 0,10'],
+    X: [5.2, '0,0 1.8,0 2.6,3.4 3.4,0 5.2,0 3.6,5.0 5.2,10 3.4,10 2.6,6.6 1.8,10 0,10 1.6,5.0'],
+    Y: [5.2, '1.75,0 3.45,0 3.45,4.2 5.2,10 3.4,10 2.6,6.3 1.8,10 0,10 1.75,4.2'],
+    Z: [5.0, '0,0 5.0,0 5.0,1.7 2.05,1.7 5.0,8.3 5.0,10 0,10 0,8.3 2.95,8.3 0,1.7'],
+    '0': [5.0, '.9,0 4.1,0 5,.9 5,9.1 4.1,10 .9,10 0,9.1 0,.9', '1.65,1.65 3.35,1.65 3.35,8.35 1.65,8.35'],
+    '1': [3.8, '.4,0 3.8,0 3.8,1.65 2.85,1.65 2.85,10 1.2,10 0,8.2 .95,7.1 1.25,7.5 1.25,1.65 .4,1.65'],
+    '2': [5.0, '0,0 5,0 5,1.65 2.1,1.65 5,5.3 5,9.1 4.1,10 .9,10 0,9.1 0,6.6 1.7,6.6 1.7,8.35 3.3,8.35 3.3,5.8 0,1.9'],
+    '3': [5.0, '.9,0 4.1,0 5,.9 5,4.2 4.2,5.0 5,5.8 5,9.1 4.1,10 .9,10 0,9.1 0,6.8 1.7,6.8 1.7,8.35 3.3,8.35 3.3,5.75 1.9,5.75 1.9,4.25 3.3,4.25 3.3,1.65 1.7,1.65 1.7,3.1 0,3.1 0,.9'],
+    '4': [5.2, '3.0,0 4.65,0 4.65,2.5 5.2,2.5 5.2,4.1 4.65,4.1 4.65,10 2.7,10 0,4.1 0,2.5 3.0,2.5', '1.65,4.1 3.0,4.1 3.0,7.2'],
+    '5': [5.0, '.9,0 4.1,0 5,.9 5,5.3 4.1,6.2 1.7,6.2 1.7,8.35 4.8,8.35 4.8,10 .1,10 .1,4.6 3.3,4.6 3.3,1.65 1.7,1.65 1.7,3.1 0,3.1 0,.9'],
+    '6': [5.0, '.9,0 4.1,0 5,.9 5,5.0 4.1,5.9 1.7,5.9 1.7,8.35 3.3,8.35 3.3,7.1 5,7.1 5,9.1 4.1,10 .9,10 0,9.1 0,.9', '1.7,1.65 3.3,1.65 3.3,4.3 1.7,4.3'],
+    '7': [5.0, '1.15,0 2.95,0 5,8.35 5,10 0,10 0,8.3 3.15,8.3'],
+    '8': [5.0, '.9,0 4.1,0 5,.9 5,4.2 4.3,5.0 5,5.8 5,9.1 4.1,10 .9,10 0,9.1 0,5.8 .7,5.0 0,4.2 0,.9', '1.65,1.55 3.35,1.55 3.35,4.25 1.65,4.25', '1.65,5.75 3.35,5.75 3.35,8.45 1.65,8.45'],
+    '9': [5.0, '.9,0 4.1,0 5,.9 5,9.1 4.1,10 .9,10 0,9.1 0,5.0 .9,4.1 3.3,4.1 3.3,1.65 1.7,1.65 1.7,2.9 0,2.9 0,.9', '1.7,5.7 3.3,5.7 3.3,8.35 1.7,8.35']
+  };
+
+  const parsePts = (s, ox, sy = 1, cy = 5) => s.split(' ').map(p => {
+    const [a, b] = p.split(',');
+    return new T.Vector2(+a * sy + ox, (+b - cy) * sy);
+  });
+
+  function buildLetterShape(ch, ox, sy = 1) {
+    const def = FONT[ch] || FONT.I;
+    const sh = new T.Shape(parsePts(def[1], ox, sy, 5));
+    for (let h = 2; h < def.length; h++) {
+      sh.holes.push(new T.Path(parsePts(def[h], ox, sy, 5)));
+    }
+    return sh;
+  }
+
+  let R, scene, cam, env;
+  let act1, act2, hallGroup, monolithGroup;
+  let page, under, comics = [], cards = [], backdrop;
+  let walls, solid, subGroup, subLetters, topBar, botBar, bg, glow, hallBloom;
+  let steel, steelSub, plateMat, rim, ptex = [], letterFills = [], smokeClouds = [];
+  let clipTop, clipBot;
+  let monoKeyframes = [];
+  const sheen = { value: -99 };
+
+  const tex = c => {
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy());
+    return t;
+  };
+  const basic = (map, o = {}) => new T.MeshBasicMaterial({ map, side: T.DoubleSide, ...o });
+  const addMesh = (g, m, p, x = 0, y = 0, z = 0) => {
+    const o = new T.Mesh(g, m);
+    o.position.set(x, y, z);
+    p.add(o);
+    return o;
+  };
+  const extrude = (s, d = 2.6) => new T.ExtrudeGeometry(s, {
+    depth: d, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.1, bevelSegments: 3
+  });
+
+  function initRenderer() {
+    if (R) return;
+    $('gl').width = W;
+    $('gl').height = H;
+    $('liveCanvas').width = W;
+    $('liveCanvas').height = H;
+
+    R = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1);
+    R.setSize(W, H, false);
+    R.toneMapping = T.ACESFilmicToneMapping;
+    R.toneMappingExposure = 1.20;
+    R.shadowMap.enabled = true;
+    R.shadowMap.type = T.PCFSoftShadowMap;
+    R.localClippingEnabled = true;
+
+    const e = new T.Scene();
+    e.background = new T.Color(0x08090d);
+    [
+      [0, 14, 10, 28, 2.0, 10],
+      [-16, 4, 9, 2.8, 16, 8],
+      [16, -2, 9, 2.8, 15, 8.5],
+      [0, -12, 8, 24, 1.5, 5],
+      [2, 5, 20, 30, 3.0, 8]
+    ].forEach(([x, y, z, pw, ph, b]) => {
+      const m = addMesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ color: new T.Color(b, b, b * 1.04), side: 2 }), e, x, y, z);
+      m.lookAt(0, 0, 0);
+    });
+    env = new T.PMREMGenerator(R).fromScene(e).texture;
+  }
+
+  function buildScene() {
+    if (scene) {
+      scene.traverse(o => {
+        o.geometry?.dispose();
+        [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); });
+      });
+    }
+    const red = theme === 'red';
+    const depth = 15, S = 3;
+    scene = new T.Scene();
+    scene.environment = env;
+    cam = new T.PerspectiveCamera(40, 16 / 9, 0.08, 520);
+
+    act1 = new T.Group();
+    act2 = new T.Group();
+    hallGroup = new T.Group();
+    monolithGroup = new T.Group();
+    scene.add(act1, act2, hallGroup, monolithGroup);
+
+    // Act 1: full-bleed comic panels with natural per-photo character colors
+    const comicAccents = red
+      ? ['#ff4433', '#ffd25a', '#ff8c24', '#ebd9b4']
+      : ['#e8a43a', '#f2cf66', '#d97626', '#dfd4b8'];
+    comics = photos.slice(0, 24).map((img, n) => {
+      const [c, g] = makeCanvas(1280, 720);
+      g.filter = 'contrast(1.14) saturate(1.16)';
+      cover(g, img, 1280, 720, 0.14);
+      g.filter = 'none';
+
+      // Blend photo's own color tone with warm vintage comic tint
+      g.globalCompositeOperation = 'multiply';
+      g.globalAlpha = 0.24;
+      g.fillStyle = sampleTint(img, comicAccents[n % comicAccents.length]);
+      g.fillRect(0, 0, 1280, 720);
+      g.globalAlpha = 0.20;
+      g.fillStyle = comicAccents[n % comicAccents.length];
+      g.fillRect(0, 0, 1280, 720);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+
+      const [, q] = makeCanvas(640, 360);
+      q.drawImage(c, 0, 0, 640, 360);
+      const px = q.getImageData(0, 0, 640, 360).data;
+      const lum = (x, y) => { const i = (y * 640 + x) * 4; return (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255; };
+      g.fillStyle = 'rgba(20, 8, 4, 0.22)';
+      for (let row = 0, y = 3; y < 720; y += 5.5, row++) {
+        for (let x = row % 2 ? 5.75 : 3; x < 1280; x += 5.5) {
+          g.beginPath();
+          g.arc(x, y, 2 - 0.8 * lum(Math.min(639, x / 2 | 0), Math.min(359, y / 2 | 0)), 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      g.fillStyle = 'rgba(8, 4, 2, 0.38)';
+      for (let y = 1; y < 359; y++) {
+        for (let x = 1; x < 639; x++) {
+          if (Math.abs(lum(x + 1, y) - lum(x - 1, y)) + Math.abs(lum(x, y + 1) - lum(x, y - 1)) > 0.36) g.fillRect(x * 2, y * 2, 1.5, 1.5);
+        }
+      }
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.lineWidth = 12;
+      g.strokeRect(20, 46, 1240, 628);
+      g.strokeStyle = '#111';
+      g.lineWidth = 4;
+      g.strokeRect(29, 55, 1222, 610);
+      return tex(c);
+    });
+    under = addMesh(new T.PlaneGeometry(16, 9), basic(comics[0]), act1);
+    const pg = new T.PlaneGeometry(16, 9, 28, 1);
+    pg.translate(8, 0, 0);
+    page = addMesh(pg, basic(comics[0]), act1, -8, 0, 0.05);
+
+    // Act 2: 3D parallax corridor with screenplay text and translucent words
+    const [scC, scG] = makeCanvas(512, 512);
+    scG.fillStyle = 'rgba(255,255,255,0.16)';
+    scG.font = 'bold 14px "Courier New", monospace';
+    const scriptLines = [
+      'INT. CINEMA STAGE - NIGHT',
+      'FADE IN:',
+      'LIGHT SWEEPS ACROSS THE FRAME.',
+      'EVERY MOMENT BUILDS THE STORY.',
+      'CAMERA GLIDES FORWARD THROUGH MEMORY.',
+      'CUT TO: METALLIC MONOLITH REVEAL.'
+    ];
+    for (let y = 24; y < 500; y += 26) {
+      scG.fillText(scriptLines[(y / 26 | 0) % scriptLines.length], 16 + ((y * 7) % 60), y);
+    }
+    const scriptTex = tex(scC);
+
+    const floatWords = [firstName, lastName || 'CINEMA', 'LEGACY', 'MOMENTS'].filter(Boolean);
+    const wordTexes = floatWords.map(word => {
+      const [wc, wg] = makeCanvas(640, 180);
+      wg.font = '900 112px Impact, "Arial Black", sans-serif';
+      wg.textAlign = 'center';
+      wg.textBaseline = 'middle';
+      wg.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      wg.fillText(word, 320, 92);
+      wg.lineWidth = 2;
+      wg.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      wg.strokeText(word, 320, 92);
+      return tex(wc);
+    });
+
+    const shots = photos.slice(0, 22).map((img, n) => {
+      const [c, g] = makeCanvas(640, 800);
+      g.filter = 'contrast(1.20) saturate(1.16)';
+      cover(g, img, 640, 800, 0.12);
+      g.filter = 'none';
+
+      g.globalCompositeOperation = 'soft-light';
+      g.fillStyle = n % 2 ? '#e8432e' : '#1b64e8';
+      g.fillRect(0, 0, 640, 800);
+
+      g.globalCompositeOperation = 'lighter';
+      const rl = g.createLinearGradient(n % 2 ? 640 : 0, 0, 320, 0);
+      rl.addColorStop(0, n % 2 ? 'rgba(255,145,55,0.52)' : 'rgba(65,160,255,0.52)');
+      rl.addColorStop(0.55, 'rgba(0,0,0,0)');
+      g.fillStyle = rl;
+      g.fillRect(0, 0, 640, 800);
+
+      g.globalCompositeOperation = 'destination-in';
+      for (const [x1, y1] of [[640, 0], [0, 800]]) {
+        const l = g.createLinearGradient(0, 0, x1, y1);
+        [[0, 0], [0.14, 1], [0.86, 1], [1, 0]].forEach(([p, a]) => l.addColorStop(p, `rgba(0,0,0,${a})`));
+        g.fillStyle = l;
+        g.fillRect(0, 0, 640, 800);
+      }
+      return tex(c);
+    });
+
+    cards = [];
+    for (let n = 0; n < 34; n++) {
+      cards.push(addMesh(
+        new T.PlaneGeometry(8.8, 11.0),
+        basic(shots[n % shots.length], { transparent: true, depthWrite: false }),
+        act2,
+        [-6.2, 5.8, -1.8, 7.8, -7.8, 2.8][n % 6],
+        [0.4, -0.6, 0.8, 0.0, -0.3, 0.6][n % 6],
+        -n * 2.5
+      ));
+    }
+    for (let n = 0; n < 6; n++) {
+      addMesh(
+        new T.PlaneGeometry(18, 12),
+        basic(scriptTex, { transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending }),
+        act2, (n % 2 ? -5 : 5), (n % 3 - 1) * 1.8, -n * 11 - 4
+      );
+      addMesh(
+        new T.PlaneGeometry(16, 4.5),
+        basic(wordTexes[n % wordTexes.length], { transparent: true, opacity: 0.50, depthWrite: false, blending: T.AdditiveBlending }),
+        act2, (n % 2 ? 4.8 : -4.8), (n % 2 ? 1.5 : -1.4), -n * 11 - 8
+      );
+    }
+
+    backdrop = addMesh(new T.PlaneGeometry(66, 38), basic(shots[1 % shots.length], { color: 0x4b3f39, depthWrite: false }), act2);
+    backdrop.renderOrder = -1;
+
+    const [fc, fg] = makeCanvas(256, 32);
+    const fl = fg.createRadialGradient(128, 16, 0, 128, 16, 128);
+    fl.addColorStop(0, red ? 'rgba(255,235,195,0.92)' : 'rgba(175,255,220,0.92)');
+    fl.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.setTransform(1, 0, 0, 0.12, 0, 14);
+    fg.fillStyle = fl;
+    fg.fillRect(0, -120, 256, 256);
+    const flareMat = basic(tex(fc), { transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    for (let n = 0; n < 9; n++) {
+      addMesh(new T.PlaneGeometry(18, 2), flareMat, act2, (n % 3 - 1) * 4.2, (n % 4 - 1.5) * 1.4, -n * 7);
+    }
+    const dp = Float32Array.from({ length: 1200 }, (_, i) => i % 3 === 2 ? -Math.random() * 68 + 8 : (Math.random() - 0.5) * (i % 3 ? 12 : 24));
+    const dg = new T.BufferGeometry();
+    dg.setAttribute('position', new T.BufferAttribute(dp, 3));
+    act2.add(new T.Points(dg, new T.PointsMaterial({ color: red ? '#ffd34a' : '#8affc1', size: 0.08, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
+
+    // Shared crisp photo textures for Hall & Monolith walls
+    const wallTints = red
+      ? [0xffdca8, 0xa8d4ff, 0xffe8c0, 0xffbfa8, 0xffffff]
+      : [0xa8ffd0, 0x80ecff, 0xd4ffe6, 0x88f4b8, 0xffffff];
+    ptex = photos.slice(0, 25).map(img => {
+      const [c, g] = makeCanvas(512, 640);
+      g.filter = 'contrast(1.18) saturate(1.16)';
+      cover(g, img, 512, 640, 0.12);
+      const t = tex(c);
+      t.repeat.set(0.94, 0.94);
+      return t;
+    });
+    const pm = ptex.map((t, i) => new T.MeshLambertMaterial({
+      map: t,
+      color: wallTints[i % wallTints.length],
+      emissive: wallTints[i % wallTints.length],
+      emissiveMap: t,
+      emissiveIntensity: 0.80,
+      side: T.DoubleSide
+    }));
+    let pi = 0;
+    const nextWallMat = () => pm[pi++ % pm.length];
+
+    // Brushed steel material
+    const [bc, bgx] = makeCanvas(1024, 128);
+    bgx.fillStyle = red ? '#b4bcc6' : '#9ca8b4';
+    bgx.fillRect(0, 0, 1024, 128);
+    for (let i = 0; i < 3600; i++) {
+      const v = (118 + Math.random() * 130) | 0;
+      bgx.fillStyle = `rgb(${v},${v},${v})`;
+      bgx.fillRect(Math.random() * 1024, Math.random() * 128, 180, 1);
+    }
+    const brush = new T.CanvasTexture(bc);
+    brush.wrapS = brush.wrapT = T.RepeatWrapping;
+    brush.repeat.set(0.04, 0.55);
+    brush.colorSpace = T.SRGBColorSpace;
+
+    steel = new T.MeshPhysicalMaterial({
+      color: red ? 0xd8e0ea : 0xeef1f2,
+      metalness: 0.94,
+      roughness: 0.21,
+      clearcoat: 0.36,
+      clearcoatRoughness: 0.20,
+      map: brush,
+      roughnessMap: brush,
+      bumpMap: brush,
+      bumpScale: 0.025,
+      envMapIntensity: 1.95
+    });
+    const applySheen = mat => {
+      mat.onBeforeCompile = s => {
+        s.uniforms.uS = sheen;
+        s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;'
+        );
+        s.fragmentShader = 'uniform float uS;varying vec3 vW;\n' + s.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          'gl_FragColor.rgb+=vec3(1.15)*exp(-pow((vW.x+vW.y*.45-uS)/6.9,2.));'
+        );
+      };
+    };
+    applySheen(steel);
+    plateMat = steel.clone();
+    applySheen(plateMat);
+
+    clipTop = new T.Plane(new T.Vector3(0, -1, 0), 0.1);
+    clipBot = new T.Plane(new T.Vector3(0, 1, 0), 0.1);
+    steelSub = steel.clone();
+    steelSub.clippingPlanes = [clipTop, clipBot];
+    steelSub.clipShadows = true;
+    applySheen(steelSub);
+
+    // Act 3B & 4 (21.2s - 36.5s): Solid Brushed-Steel Title Monolith & Lockup
+    walls = new T.Group();
+    solid = new T.Group();
+    subGroup = new T.Group();
+    subLetters = new T.Group();
+    subGroup.add(subLetters);
+    monolithGroup.add(walls, solid, subGroup);
+
+    const chars1 = [...firstName];
+    const gap1 = 0.72;
+    let totalW1 = 0;
+    chars1.forEach((ch, idx) => {
+      totalW1 += (FONT[ch] || FONT.I)[0] + (idx < chars1.length - 1 ? gap1 : 0);
+    });
+    const padX = 1.45;
+    const boxW = totalW1 + padX * 2;
+    const startX1 = -totalW1 / 2;
+
+    const plate = new T.Shape([
+      [-boxW / 2, -6.3], [boxW / 2, -6.3], [boxW / 2, 6.3], [-boxW / 2, 6.3]
+    ].map(p => new T.Vector2(...p)));
+    const makeSlab = sh => addMesh(
+      new T.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.11, bevelSegments: 3 }),
+      plateMat, solid, 0, 0, -1.2
+    );
+
+    const floorMat = new T.MeshBasicMaterial({ color: red ? 0x0a0406 : 0x020806, side: T.DoubleSide, transparent: true, opacity: 0.6 });
+    const floors = [];
+    letterFills = [];
+    let curX = startX1;
+
+    chars1.forEach((ch, idx) => {
+      const def = FONT[ch] || FONT.I;
+      const cw = def[0];
+      const s = buildLetterShape(ch, curX, 1);
+      const outer = s.getPoints();
+      plate.holes.push(new T.Path(outer));
+
+      const backFillMat = new T.MeshBasicMaterial({
+        color: red ? 0xa3060c : 0x03170d,
+        side: T.DoubleSide, transparent: true, opacity: 0, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      const sideFillMat = new T.MeshBasicMaterial({
+        color: red ? 0x540004 : 0x010a06,
+        side: T.DoubleSide, transparent: true, opacity: 0, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      letterFills.push({ idx, total: chars1.length, mats: [backFillMat, sideFillMat] });
+
+      const backGeo = new T.ShapeGeometry(s);
+      const uv = backGeo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (uv.getX(i) - curX) / cw, (uv.getY(i) + 5) / 10);
+      }
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + (uv.getX(i) - 0.5) * Math.min(1, cw / 8));
+      addMesh(backGeo, nextWallMat(), walls, 0, 0, -depth);
+      addMesh(backGeo, backFillMat, monolithGroup, 0, 0, -depth);
+
+      const loops = [outer, ...s.holes.map(h => h.getPoints().slice().reverse())];
+      loops.forEach(p => {
+        p.forEach((a, i) => {
+          const b = p[(i + 1) % p.length];
+          const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+          if (len < 0.08) return;
+          const side = Math.abs(dy) > Math.abs(dx);
+          const V = [[a, 0], [b, 0], [b, -depth], [a, -depth]];
+          const pos = [], uvs = [];
+          const w = side ? depth : len * S, h = side ? len * S : depth;
+          V.forEach(([q, z]) => {
+            pos.push(q.x, q.y, z);
+            let u, v;
+            if (side) { u = -z / depth; v = (q.y - Math.min(a.y, b.y)) / Math.abs(dy); }
+            else { u = (q.x - Math.min(a.x, b.x)) / Math.abs(dx); v = (z + depth) / depth; }
+            uvs.push(0.5 + (u - 0.5) * Math.min(1, w / h / 0.8), 0.5 + (v - 0.5) * Math.min(1, 0.8 * h / w));
+          });
+          const g = new T.BufferGeometry();
+          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+          g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+          g.setIndex([0, 1, 2, 0, 2, 3]);
+          g.computeVertexNormals();
+          if (!side && Math.abs(a.y + 5) < 0.01 && Math.abs(b.y + 5) < 0.01) {
+            floors.push(addMesh(g, floorMat, monolithGroup));
+            return;
+          }
+          addMesh(g, len * S < 4 ? plateMat : nextWallMat(), walls);
+          addMesh(g, sideFillMat, monolithGroup);
+        });
+      });
+
+      if (!red) {
+        const edge = new T.BufferGeometry().setFromPoints(outer.map(p => new T.Vector3(p.x, p.y, 0.25)));
+        monolithGroup.add(new T.LineLoop(edge, new T.LineBasicMaterial({ color: 0x1fbf72, transparent: true, opacity: 0.7 })));
+      }
+      s.holes.forEach(h => makeSlab(new T.Shape(h.getPoints())));
+      curX += cw + gap1;
+    });
+
+    makeSlab(plate);
+    [
+      [boxW, 0.34, 0, 6.15],
+      [boxW, 0.34, 0, -6.15],
+      [0.34, 12.2, -boxW / 2 + 0.17, 0],
+      [0.34, 12.2, boxW / 2 - 0.17, 0]
+    ].forEach(([w, h, px, py]) => addMesh(new T.BoxGeometry(w, h, depth - 0.3), plateMat, solid, px, py, -(depth + 0.3) / 2));
+    addMesh(new T.BoxGeometry(boxW, 12.6, 0.3), plateMat, solid, 0, 0, -depth - 0.3);
+
+    let lockupCenterX = 0;
+    let totalLockupW = boxW;
+    let sc = boxW / 2;
+    topBar = null;
+    botBar = null;
+
+    if (lastName.length > 0) {
+      const sy = 0.86;
+      const gap2 = 0.72;
+      const chars2 = [...lastName];
+      const startX2 = boxW / 2 + 2.2;
+      let sx = startX2;
+      chars2.forEach((ch, idx) => {
+        const sh = buildLetterShape(ch, sx, sy);
+        addMesh(extrude(sh, 2.6), steelSub, subLetters, 0, 0, -2.6);
+        sx += (FONT[ch] || FONT.I)[0] * sy + (idx < chars2.length - 1 ? gap2 : 0);
+      });
+      const sw = sx - startX2;
+      sc = startX2 + sw / 2;
+      topBar = addMesh(new T.BoxGeometry(sw, 0.72, 1.7), steel, subGroup, sc, 6.05, -0.6);
+      botBar = addMesh(new T.BoxGeometry(sw, 0.72, 1.7), steel, subGroup, sc, -6.05, -0.6);
+      const minX = -boxW / 2;
+      const maxX = startX2 + sw;
+      lockupCenterX = (minX + maxX) / 2;
+      totalLockupW = maxX - minX;
+    }
+
+    const [gc, gg] = makeCanvas(256, 256);
+    const gr = gg.createRadialGradient(128, 128, 8, 128, 128, 128);
+    gr.addColorStop(0, red ? 'rgba(255,70,40,0.95)' : 'rgba(40,255,145,0.95)');
+    gr.addColorStop(0.45, red ? 'rgba(185,12,12,0.45)' : 'rgba(10,150,70,0.45)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gg.fillStyle = gr;
+    gg.fillRect(0, 0, 256, 256);
+    glow = addMesh(
+      new T.PlaneGeometry(42, 26),
+      basic(tex(gc), { transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }),
+      monolithGroup, sc, 0, -4.4
+    );
+
+    const [bgC, bgG] = makeCanvas(512, 288);
+    const rGrad = bgG.createRadialGradient(256, 144, 18, 256, 144, 280);
+    if (red) {
+      rGrad.addColorStop(0, '#c00e16');
+      rGrad.addColorStop(0.55, '#590408');
+      rGrad.addColorStop(1, '#120001');
+    } else {
+      rGrad.addColorStop(0, '#087238');
+      rGrad.addColorStop(0.55, '#032e17');
+      rGrad.addColorStop(1, '#010a05');
+    }
+    bgG.fillStyle = rGrad;
+    bgG.fillRect(0, 0, 512, 288);
+    let bgTex = bgC;
+    if (!red) {
+      const [rc, r] = makeCanvas(1024, 576);
+      bgTex = rc;
+      const box = (x, y, w, h, c) => { r.fillStyle = c; r.fillRect(x, y, w, h); };
+      const slab = (x, y, w, h, c) => { box(x, y, w, h, '#000'); box(x, y, w, h - 4, c); box(x, y, w, 2, '#1d4a36'); };
+      box(0, 0, 1024, 576, '#030b08');
+      for (let x = 0; x < 1024; x += 128) {
+        for (const y of [20, 392]) {
+          slab(x + 8, y, 112, 150, '#0a1c15');
+          box(x + 20, y + 12, 88, 122, '#010503');
+          const up = r.createLinearGradient(0, y + 134, 0, y + 50);
+          up.addColorStop(0, 'rgba(24,200,115,0.75)');
+          up.addColorStop(1, 'rgba(0,60,35,0)');
+          box(x + 20, y + 50, 88, 84, up);
+          for (const k of [40, 26, 12]) {
+            r.beginPath();
+            r.moveTo(x + 64, y + 73 - k);
+            r.lineTo(x + 64 + k, y + 73);
+            r.lineTo(x + 64, y + 73 + k);
+            r.lineTo(x + 64 - k, y + 73);
+            r.closePath();
+            r.fillStyle = k % 4 ? '#06130e' : '#0c261b';
+            r.fill();
+            r.strokeStyle = '#1f7a52';
+            r.lineWidth = 2;
+            r.stroke();
+          }
+        }
+        for (let f = 0; f < 6; f++) slab(x + 6 + f * 20, 214, 13, 142, '#0b1f17');
+      }
+      for (const y of [0, 176, 196, 362, 378, 548, 564]) {
+        slab(0, y, 1024, 15, '#0e241b');
+        for (let x = 4; x < 1024; x += 22) box(x, y + 6, 11, 3, '#17915c');
+      }
+      const v = r.createRadialGradient(512, 288, 120, 512, 288, 590);
+      v.addColorStop(0, 'rgba(0,0,0,0.15)');
+      v.addColorStop(1, 'rgba(0,0,0,0.9)');
+      box(0, 0, 1024, 576, v);
+    }
+    bg = addMesh(new T.PlaneGeometry(360, 210), basic(tex(bgTex), { transparent: true, toneMapped: false }), monolithGroup, lockupCenterX, 0, -28);
+
+    // size the backdrop to the final frame so the relief and vignette stay visible
+    const viewW = (Math.max(85, totalLockupW * S * 0.60 / (Math.tan(Math.PI / 9) * 16 / 9)) * 1.06 + 28) * Math.tan(Math.PI / 9) * 32 / 9;
+    bg.scale.set(viewW * 1.3 / (360 * S), viewW * 1.3 * 9 / 16 / (210 * S), 1);
+
+    smokeClouds = [];
+    if (!red) {
+      const [smC, smG] = makeCanvas(256, 256);
+      const sg = smG.createRadialGradient(128, 128, 12, 128, 128, 124);
+      sg.addColorStop(0, 'rgba(9, 58, 36, 0.7)');
+      sg.addColorStop(0.45, 'rgba(3, 26, 17, 0.45)');
+      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      smG.fillStyle = sg;
+      smG.fillRect(0, 0, 256, 256);
+      const smTex = tex(smC);
+      for (let i = 0; i < 8; i++) {
+        const smMat = basic(smTex, { transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+        const m = addMesh(new T.PlaneGeometry(58, 58), smMat, monolithGroup, lockupCenterX + (i - 3.5) * 14, (i % 2 ? -6 : 6), 14 + (i % 3) * 3);
+        smokeClouds.push({ mesh: m, baseX: m.position.x, baseY: m.position.y, speed: (i % 2 ? 1 : -1) * (1.2 + i * 0.15) });
+      }
+    }
+
+    // Lighting
+    scene.add(new T.AmbientLight(0xffffff, 0.30));
+    const key = new T.DirectionalLight(0xfff5ec, 3.2);
+    key.position.set(-16, 24, 34);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.05;
+    Object.assign(key.shadow.camera, { left: -48, right: 48, top: 24, bottom: -24, near: 1, far: 120 });
+    key.shadow.camera.updateProjectionMatrix();
+    scene.add(key);
+
+    const fillLight = new T.DirectionalLight(red ? 0xa4ccff : 0xdce6ff, 1.35);
+    fillLight.position.set(28, 6, 30);
+    scene.add(fillLight);
+
+    rim = new T.PointLight(red ? 0xff281c : 0x00f07c, 0, 74);
+    rim.position.set(sc, 0, -3.5);
+    scene.add(rim);
+
+    [walls, solid, subGroup].forEach(gp => gp.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }));
+    scene.traverse(o => [].concat(o.material || []).forEach(m => { if (m.map) R.initTexture(m.map); }));
+
+    const mirror = walls.clone();
+    mirror.scale.y = -1;
+    mirror.position.y = -10;
+    monolithGroup.add(mirror);
+    monolithGroup.userData = { mirror, floorMat };
+    monolithGroup.scale.set(S, S, 1);
+    rim.position.x = sc * S;
+    key.castShadow = false;
+
+    // start at the roomiest point inside the middle letter, preferring low positions
+    const mid = Math.floor(chars1.length / 2);
+    const midX = startX1 + chars1.slice(0, mid).reduce((a, ch) => a + (FONT[ch] || FONT.I)[0] + gap1, 0);
+    const shape = buildLetterShape(chars1[mid], midX, 1);
+    const loops = [shape.getPoints(), ...shape.holes.map(h => h.getPoints())];
+    let best = { score: -1e9, x: midX + 0.8, y: -3, r: 0.6 };
+    for (let x = midX; x < midX + 6.5; x += 0.1) {
+      for (let y = -5; y < 5; y += 0.1) {
+        let inside = false, r = 1e9;
+        loops.forEach(p => p.forEach((a, i) => {
+          const b = p[(i + 1) % p.length], dx = b.x - a.x, dy = b.y - a.y;
+          if ((a.y > y) !== (b.y > y) && x < a.x + dx * (y - a.y) / dy) inside = !inside;
+          const u = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1));
+          r = Math.min(r, Math.hypot(x - a.x - u * dx, y - a.y - u * dy));
+        }));
+        const score = r - (y + 5) * 0.03;
+        if (inside && score > best.score) best = { score, x, y, r };
+      }
+    }
+    const sx0 = best.x * S, sy0 = best.y * S, rise = sy0 + best.r * S * 0.5;
+
+    const [blC, blG] = makeCanvas(256, 256);
+    const bl = blG.createRadialGradient(128, 128, 0, 128, 128, 128);
+    bl.addColorStop(0, red ? 'rgba(255,205,130,0.7)' : 'rgba(90,255,175,0.6)');
+    bl.addColorStop(1, 'rgba(0,0,0,0)');
+    blG.fillStyle = bl;
+    blG.fillRect(0, 0, 256, 256);
+    hallBloom = addMesh(new T.PlaneGeometry(best.r * 3, best.r * 3), basic(tex(blC), { transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }), monolithGroup, best.x, best.y, -depth + 0.5);
+
+    const tan = Math.tan(20 * Math.PI / 180);
+    const finalZ = Math.max(85, totalLockupW * S * 0.60 / (tan * 16 / 9));
+    const cx = lockupCenterX * S;
+    const bankX = -boxW * S * 0.3;
+
+    monoKeyframes = [
+      [15.0, sx0,       sy0,  -11.0,        sx0,       sy0,  -15,  0.00],
+      [17.0, sx0,       sy0,  -8.5,         sx0,       sy0 + 0.8, -15,  0.00],
+      [20.0, sx0,       rise, -3.0,         sx0,       sy0 + 2.5, -15,  0.00],
+      [22.0, sx0,       rise, 4.0,          sx0,       sy0,  -12,  0.00],
+      [24.0, bankX,     22,   48,           bankX / 3, 0,    -4,   0.19],
+      [26.8, cx * 0.6,  8,    finalZ * 0.8, cx * 0.85, 0,    -2,   0.06],
+      [29.0, cx,        0,    finalZ,       cx,        0,    -2,   0.00],
+      [36.5, cx,        0,    finalZ * 1.06, cx,       0,    -2,   0.00]
+    ];
+
+    R.compile(scene, cam);
+  }
+
+  function evalSpline(K, t) {
+    let i = 0;
+    while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], h = b[0] - a[0], u = clamp((t - a[0]) / h);
+    const u2 = u * u, u3 = u2 * u;
+    return a.map((v, j) => {
+      const d = (b[j] - v) / h;
+      const slope = (p, q) => (!p || !q) ? 0 : (q[j] - p[j]) / (q[0] - p[0]);
+      let m0 = slope(K[i - 1], b), m1 = slope(a, K[i + 2]);
+      if (!d) m0 = m1 = 0;
+      else { m0 = clamp(m0 / d / 2) * 2 * d; m1 = clamp(m1 / d / 2) * 2 * d; }
+      return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * b[j] + (u3 - u2) * h * m1;
+    });
+  }
+
+  const liveCtx = $('liveCanvas').getContext('2d');
+  function renderFrame(t) {
+    const red = theme === 'red';
+    act1.visible = t < 6.2;
+    act2.visible = t >= 6.2 && t < 15.0;
+    hallGroup.visible = false;
+    monolithGroup.visible = t >= 15.0;
+    const fov = t < 15.0 ? 40 : mix(78, 40, sm(20.0, 21.8, t));
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+
+    let flashOpacity = 0;
+    let flashType = 'solid';
+    let flashColor = red ? '#ffe6b0' : '#d2ffe8';
+    cam.up.set(0, 1, 0);
+
+    if (t < 6.2) {
+      const q = t * 8.5, n = q | 0, e = sm(0.08, 1, q - n);
+      page.material.map = comics[n % comics.length];
+      under.material.map = comics[(n + 1) % comics.length];
+      page.rotation.y = -e * 2.2;
+      const p = page.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        p.setZ(i, Math.sin(p.getX(i) / 16 * Math.PI) * Math.sin(e * Math.PI) * 3);
+      }
+      p.needsUpdate = true;
+      cam.position.set(Math.sin(t) * 0.22, 0, mix(13.0, 15.2, t / 6.2));
+      cam.lookAt(0, 0, 0);
+      flashOpacity = t < 0.85 ? 1 - sm(0.15, 0.85, t) : sm(5.95, 6.2, t) * 0.7;
+      if (t < 0.85) flashColor = '#000000';
+    } else if (t < 15.0) {
+      const z = mix(-52, 13, (t - 6.2) / 8.8);
+      cam.position.set(Math.sin(t * 0.5) * 0.75, Math.cos(t * 0.4) * 0.3, z);
+      cam.lookAt(0, 0, z - 10);
+      cards.forEach(c => {
+        const d = z - c.position.z;
+        c.material.opacity = sm(2, 6, d) * (1 - sm(22, 30, d));
+        c.material.color.setScalar(1 - 0.46 * sm(10, 24, d));
+      });
+      backdrop.position.set(0, 0, z - 32);
+      flashOpacity = Math.max((1 - sm(6.2, 6.45, t)) * 0.7, sm(14.1, 15.0, t));
+      if (t > 13.4) flashType = red ? 'goldRadial' : 'emeraldRadial';
+    } else {
+      const k = evalSpline(monoKeyframes, t);
+      cam.position.set(k[1], k[2], k[3]);
+      cam.up.set(-Math.sin(k[7]), Math.cos(k[7]), 0);
+      cam.lookAt(k[4], k[5], k[6]);
+
+      letterFills.forEach(({ idx, total, mats }) => {
+        const offset = (idx / Math.max(1, total - 1)) * 1.25;
+        const s = sm(25.0 + offset, 27.2 + offset, t);
+        mats[0].opacity = s;
+        mats[1].opacity = s;
+      });
+
+      if (topBar && botBar) {
+        const openP = sm(24.2, 27.0, t);
+        subGroup.visible = t > 23.9;
+        const barY = mix(0.36, 6.05, openP);
+        topBar.position.y = barY;
+        botBar.position.y = -barY;
+        const clipHalf = Math.max(0.02, barY - 0.26);
+        clipTop.constant = clipHalf * 3;
+        clipBot.constant = clipHalf * 3;
+        subLetters.position.z = mix(-2.6, 0.0, openP);
+      }
+
+      const gIn = sm(24.0, 26.2, t) * (1 - sm(28.2, 30.6, t));
+      glow.material.opacity = gIn * (red ? 0.94 : 0.5);
+      rim.intensity = gIn * 13;
+
+      bg.visible = t > 25.5;
+      bg.material.opacity = sm(25.5, 28.0, t);
+
+      ptex.forEach((p, i) => p.offset.set(0.03 + Math.sin(t * 0.6 + i) * 0.03, 0.03 + Math.cos(t * 0.45 + i) * 0.03));
+      sheen.value = t > 29.5 ? mix(-126, 216, (t - 29.5) / 4.2) : -99;
+
+      if (!red && smokeClouds.length) {
+        const smP = sm(32.2, 35.8, t);
+        smokeClouds.forEach((c, i) => {
+          c.mesh.visible = smP > 0.01;
+          c.mesh.material.opacity = smP * (0.72 - (i % 3) * 0.12);
+          c.mesh.position.x = c.baseX + Math.sin(t * 0.8 + i) * 6 * smP;
+          c.mesh.position.y = c.baseY + smP * 4 * (i % 2 ? 1 : -1);
+          c.mesh.rotation.z = t * 0.18 * c.speed;
+          const scVal = 0.7 + smP * 1.15;
+          c.mesh.scale.set(scVal, scVal, 1);
+        });
+      }
+
+      hallBloom.material.opacity = (1 - sm(15.0, 17.5, t)) * 0.7;
+      hallBloom.visible = t < 17.5;
+      const inside = t < 21.8;
+      monolithGroup.userData.mirror.visible = inside;
+      monolithGroup.userData.floorMat.opacity = inside ? 0.6 : 1;
+      flashOpacity = 1 - sm(15.0, 15.8, t);
+      flashType = red ? 'goldRadial' : 'emeraldRadial';
+      if (t > 35.1) {
+        flashType = 'solid';
+        flashColor = '#000000';
+        flashOpacity = sm(35.1, 36.4, t);
+      }
+    }
+
+    if (isRendering) {
+      const act = t < 6.2 ? 0 : t < 15 ? 1 : t < 24.5 ? 2 : 3;
+      [...$('acts').children].forEach((li, i) => { li.className = i < act ? 'done' : i === act ? 'on' : ''; });
+    }
+    R.render(scene, cam);
+
+    liveCtx.imageSmoothingEnabled = true;
+    liveCtx.imageSmoothingQuality = 'high';
+    liveCtx.globalAlpha = 1;
+    liveCtx.drawImage(R.domElement, 0, 0, W, H);
+
+    if (flashOpacity > 0.004) {
+      liveCtx.save();
+      liveCtx.globalAlpha = clamp(flashOpacity);
+      if (flashType === 'solid') {
+        liveCtx.fillStyle = flashColor;
+      } else {
+        const rg = liveCtx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, W * 0.58);
+        if (flashType === 'goldRadial') {
+          rg.addColorStop(0, '#fff7cc');
+          rg.addColorStop(0.55, '#ffad14');
+          rg.addColorStop(1, '#7a1f00');
+        } else {
+          rg.addColorStop(0, '#e6fff2');
+          rg.addColorStop(0.52, '#00e676');
+          rg.addColorStop(1, '#003d1e');
+        }
+        liveCtx.fillStyle = rg;
+      }
+      liveCtx.fillRect(0, 0, W, H);
+      liveCtx.restore();
+    }
+
+    const flare = sm(4.7, 5.05, t) * (1 - sm(5.1, 5.7, t));
+    const vig = red ? 0 : sm(32.2, 36.0, t);
+    const overlay = (inner, outer, r0, r1, a, mode) => {
+      const rg = liveCtx.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, r1);
+      rg.addColorStop(0, inner);
+      rg.addColorStop(1, outer);
+      liveCtx.save();
+      liveCtx.globalAlpha = a;
+      liveCtx.globalCompositeOperation = mode;
+      liveCtx.fillStyle = rg;
+      liveCtx.fillRect(0, 0, W, H);
+      liveCtx.restore();
+    };
+    if (flare > 0) overlay('#ffedbb', 'rgba(255,190,80,0)', 0, W * 0.4, flare * 0.75, 'lighter');
+    if (vig > 0) overlay('rgba(0,0,0,0)', '#000000', W * 0.12, W * 0.55, vig, 'source-over');
+
+    const barH = Math.round((H - W / 2.39) / 2);
+    if (barH > 0) {
+      liveCtx.fillStyle = '#000000';
+      liveCtx.fillRect(0, 0, W, barH);
+      liveCtx.fillRect(0, H - barH, W, barH);
+    }
+  }
+
+  // Deterministic WebCodecs + mp4-muxer export (guarantees crisp 30fps HD MP4 on mobile)
+  async function findVideoConfig() {
+    if (!window.VideoEncoder || !window.VideoFrame || !window.Mp4Muxer) return null;
+    for (const codec of ['avc1.4d001f', 'avc1.42001f', 'avc1.64001f']) {
+      const base = { codec, width: W, height: H, bitrate: 7500000, framerate: FPS };
+      for (const cfg of [{ ...base, bitrateMode: 'constant' }, base]) {
+        try {
+          if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg;
+        } catch {}
+      }
+    }
+    return null;
+  }
+
+  async function renderAudioTrack() {
+    if (!audioBuffer) return null;
+    const sr = 48000;
+    const offline = new OfflineAudioContext(2, Math.ceil(DURATION * sr), sr);
+    const src = offline.createBufferSource();
+    src.buffer = audioBuffer;
+    const gain = offline.createGain();
+    const avail = Math.max(0, audioBuffer.duration - audioTrimStart);
+    const playDur = Math.min(DURATION, avail);
+    gain.gain.setValueAtTime(1, 0);
+    if (playDur > 1.2) {
+      gain.gain.setValueAtTime(1, playDur - 1.1);
+      gain.gain.linearRampToValueAtTime(0, playDur);
+    }
+    src.connect(gain);
+    gain.connect(offline.destination);
+    src.start(0, audioTrimStart, playDur);
+    return offline.startRendering();
+  }
+
+  async function renderWithWebCodecs(videoCfg) {
+    let audioCfg = null;
+    let renderedAudio = null;
+
+    if (audioBuffer && window.AudioEncoder && window.AudioData) {
+      try {
+        const ac = { codec: 'mp4a.40.2', numberOfChannels: 2, sampleRate: 48000, bitrate: 160000 };
+        const sup = await AudioEncoder.isConfigSupported(ac);
+        if (sup.supported) {
+          audioCfg = ac;
+          $('renderPhase').textContent = 'Preparing audio track…';
+          renderedAudio = await renderAudioTrack();
+        }
+      } catch {}
+    }
+
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: 'avc', width: W, height: H },
+      audio: audioCfg ? { codec: 'aac', numberOfChannels: 2, sampleRate: 48000 } : undefined,
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset'
+    });
+
+    let encErr = null;
+    const videoEncoder = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: e => { encErr = e; }
+    });
+    videoEncoder.configure(videoCfg);
+
+    let audioEncoder = null;
+    if (audioCfg && renderedAudio) {
+      audioEncoder = new AudioEncoder({
+        output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+        error: e => { encErr = e; }
+      });
+      audioEncoder.configure(audioCfg);
+
+      const ch0 = renderedAudio.getChannelData(0);
+      const ch1 = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : ch0;
+      const chunkLen = 4096;
+      for (let off = 0; off < renderedAudio.length; off += chunkLen) {
+        if (cancelRequested || encErr) break;
+        const frames = Math.min(chunkLen, renderedAudio.length - off);
+        const planar = new Float32Array(frames * 2);
+        planar.set(ch0.subarray(off, off + frames), 0);
+        planar.set(ch1.subarray(off, off + frames), frames);
+        const ad = new AudioData({
+          format: 'f32-planar',
+          sampleRate: 48000,
+          numberOfFrames: frames,
+          numberOfChannels: 2,
+          timestamp: Math.round((off / 48000) * 1e6),
+          data: planar
+        });
+        audioEncoder.encode(ad);
+        ad.close();
+        if (audioEncoder.encodeQueueSize > 16) {
+          await new Promise(r => setTimeout(r, 4));
+        }
+      }
+    }
+
+    const liveCanvas = $('liveCanvas');
+    const t0 = performance.now();
+
+    for (let f = 0; f < TOTAL_FRAMES; f++) {
+      if (cancelRequested || encErr) break;
+      const t = f / FPS;
+      renderFrame(t);
+
+      const vf = new VideoFrame(liveCanvas, {
+        timestamp: Math.round((f * 1e6) / FPS),
+        duration: Math.round(1e6 / FPS)
+      });
+      videoEncoder.encode(vf, { keyFrame: f % 60 === 0 });
+      vf.close();
+
+      while (videoEncoder.encodeQueueSize > 8 && !cancelRequested && !encErr) {
+        await new Promise(r => setTimeout(r, 8));
+      }
+
+      if (f % 3 === 0 || f === TOTAL_FRAMES - 1) {
+        const pct = Math.min(99, Math.round(((f + 1) / TOTAL_FRAMES) * 100));
+        const elapsedSec = (performance.now() - t0) / 1000;
+        const rate = (f + 1) / Math.max(0.1, elapsedSec);
+        const remSec = Math.max(1, Math.ceil((TOTAL_FRAMES - f - 1) / Math.max(1, rate)));
+        $('progressFill').style.width = pct + '%';
+        $('renderPct').textContent = `${pct}% · ~${remSec}s left`;
+        if (t < 6.2) $('renderPhase').textContent = 'Act 1 · Comic Page Flip';
+        else if (t < 15.0) $('renderPhase').textContent = 'Act 2 · 3D Parallax Montage';
+        else if (t < 22.0) $('renderPhase').textContent = 'Act 3 · Inside the Steel Letters';
+        else if (t < 27.5) $('renderPhase').textContent = 'Act 3 · Metallic Title Reveal';
+        else $('renderPhase').textContent = 'Act 4 · Final Studio Lockup';
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    if (cancelRequested) {
+      try { videoEncoder.close(); } catch {}
+      try { audioEncoder?.close(); } catch {}
+      return null;
+    }
+    if (encErr) throw encErr;
+
+    $('progressFill').style.width = '100%';
+    $('renderPhase').textContent = 'Finalizing MP4 file…';
+    $('renderPct').textContent = '100%';
+
+    await videoEncoder.flush();
+    videoEncoder.close();
+    if (audioEncoder) {
+      await audioEncoder.flush();
+      audioEncoder.close();
+    }
+    muxer.finalize();
+    return {
+      blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }),
+      ext: 'mp4'
+    };
+  }
+
+  // Fallback for older browsers without WebCodecs
+  function pickFallbackMime() {
+    const list = [
+      { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+      { mime: 'video/mp4', ext: 'mp4' },
+      { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' }
+    ];
+    for (const c of list) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(c.mime)) return c;
+    }
+    return { mime: '', ext: 'webm' };
+  }
+
+  async function renderWithFallback() {
+    const fmt = pickFallbackMime();
+    const stream = $('liveCanvas').captureStream(FPS);
+    const tracks = [...stream.getVideoTracks()];
+    let audioCtx = null, audioSrc = null;
+
+    if (audioBuffer) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      const dest = audioCtx.createMediaStreamDestination();
+      const gain = audioCtx.createGain();
+      audioSrc = audioCtx.createBufferSource();
+      audioSrc.buffer = audioBuffer;
+      const playDur = Math.min(DURATION, Math.max(0, audioBuffer.duration - audioTrimStart));
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(1, now);
+      if (playDur > 1.2) {
+        gain.gain.setValueAtTime(1, now + playDur - 1.1);
+        gain.gain.linearRampToValueAtTime(0, now + playDur);
+      }
+      audioSrc.connect(gain);
+      gain.connect(dest);
+      tracks.push(...dest.stream.getAudioTracks());
+    }
+
+    const mixed = new MediaStream(tracks);
+    const chunks = [];
+    const opts = { videoBitsPerSecond: 7500000, audioBitsPerSecond: 192000 };
+    if (fmt.mime) opts.mimeType = fmt.mime;
+    let rec;
+    try { rec = new MediaRecorder(mixed, opts); } catch { rec = new MediaRecorder(mixed); }
+    rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    const stopped = new Promise(ok => { rec.onstop = ok; });
+
+    rec.start(1000);
+    if (audioSrc && audioCtx) {
+      const avail = Math.max(0, audioBuffer.duration - audioTrimStart);
+      audioSrc.start(audioCtx.currentTime, audioTrimStart, Math.min(DURATION, avail));
+    }
+
+    const startMs = performance.now();
+    await new Promise(resolve => {
+      function step(now) {
+        if (cancelRequested) return resolve();
+        const elapsed = (now - startMs) / 1000;
+        const t = Math.min(DURATION, elapsed);
+        renderFrame(t);
+        const pct = Math.min(99, Math.round((t / DURATION) * 100));
+        $('progressFill').style.width = pct + '%';
+        $('renderPct').textContent = `${pct}% · ${Math.max(0, Math.ceil(DURATION - t))}s left`;
+        if (t < 6.2) $('renderPhase').textContent = 'Act 1 · Comic Page Flip';
+        else if (t < 15.0) $('renderPhase').textContent = 'Act 2 · 3D Parallax Montage';
+        else if (t < 22.0) $('renderPhase').textContent = 'Act 3 · Inside the Steel Letters';
+        else if (t < 27.5) $('renderPhase').textContent = 'Act 3 · Metallic Title Reveal';
+        else $('renderPhase').textContent = 'Act 4 · Final Studio Lockup';
+        if (elapsed < DURATION) requestAnimationFrame(step);
+        else setTimeout(resolve, 200);
+      }
+      requestAnimationFrame(step);
+    });
+
+    try { if (rec.state !== 'inactive') rec.stop(); } catch {}
+    await stopped;
+    try { audioSrc?.stop(); } catch {}
+    try { audioCtx?.close(); } catch {}
+    mixed.getTracks().forEach(tr => tr.stop());
+
+    if (cancelRequested) return null;
+    return {
+      blob: new Blob(chunks, { type: fmt.mime || 'video/webm' }),
+      ext: fmt.ext
+    };
+  }
+
+  async function startRender() {
+    if (isRendering) return;
+    isRendering = true;
+    cancelRequested = false;
+
+    showView('viewRender');
+    $('progressFill').style.width = '0%';
+    $('renderPhase').textContent = 'Building 3D scene & textures…';
+    $('renderPct').textContent = '0%';
+
+    $('btnCancel').onclick = () => {
+      cancelRequested = true;
+    };
+
+    await new Promise(r => setTimeout(r, 60));
+
+    try {
+      initRenderer();
+      buildScene();
+      renderFrame(0);
+    } catch {
+      isRendering = false;
+      showView('viewSetup');
+      updateUI('WebGL failed to initialize on this device. Try closing other browser tabs and retry.', 'warn');
+      return;
+    }
+
+    let output = null;
+    try {
+      const videoCfg = await findVideoConfig();
+      if (videoCfg) {
+        output = await renderWithWebCodecs(videoCfg);
+      } else {
+        output = await renderWithFallback();
+      }
+    } catch {
+      if (!cancelRequested) {
+        try {
+          output = await renderWithFallback();
+        } catch {
+          output = null;
+        }
+      }
+    }
+
+    isRendering = false;
+    if (cancelRequested || !output) {
+      showView('viewSetup');
+      updateUI(cancelRequested ? 'Render cancelled.' : 'Rendering failed on this browser. Please try Chrome.', cancelRequested ? '' : 'warn');
+      return;
+    }
+
+
+    const title = [firstName, lastName].filter(Boolean).join('_') || 'INTRO';
+    const edition = theme === 'red' ? 'CLASSIC' : 'DOOMSDAY';
+    const base = title === 'NSX_STUDIO' ? `${title}_${edition}` : `${title}_${edition}_NSX_STUDIO`;
+    resultFilename = `${base}.${output.ext}`;
+
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl = URL.createObjectURL(output.blob);
+
+    $('resultFileName').textContent = resultFilename;
+    $('resultSize').textContent = `36.5s · ${(output.blob.size / (1024 * 1024)).toFixed(1)} MB`;
+    const vid = $('resultVideo');
+    vid.src = resultUrl;
+    vid.load();
+    $('resultTheme').textContent = theme === 'red' ? 'Classic Red' : 'Doomsday Green';
+    const file = new File([output.blob], resultFilename, { type: output.blob.type.split(';')[0] });
+    let shareable = false;
+    try { shareable = !!navigator.canShare?.({ files: [file] }); } catch {}
+    $('btnShare').hidden = !shareable;
+    $('btnShare').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+    showView('viewResult');
+  }
+
+  function syncFx(ready) {
+    $('btnPreview').hidden = !audioBuffer;
+    document.querySelector('.card').classList.toggle('ready', ready);
+    const strip = $('strip');
+    const key = photos.map(p => p.src.length + p.src.slice(-24)).join();
+    if (strip.dataset.key === key) return;
+    strip.dataset.key = key;
+    $('stripWrap').hidden = !photos.length;
+    $('stripCount').textContent = `${photos.length} photos`;
+    strip.replaceChildren(...photos.map(p => {
+      const [c, g] = makeCanvas(96, 120);
+      cover(g, p, 96, 120, 0.12);
+      return c;
+    }));
+  }
+
+  ['btnRed', 'btnGreen'].forEach(id => $(id).addEventListener('click', () => {
+    const wave = document.createElement('div');
+    wave.className = 'wave';
+    wave.onanimationend = () => wave.remove();
+    document.body.appendChild(wave);
+    setTimeout(() => wave.remove(), 1200);
+  }));
+
+  let previewCtx, previewSrc;
+  const icon = d => `<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="${d}"/></svg>`;
+  const PLAY = icon('M3 1l10 6-10 6z'), STOP = icon('M2 2h10v10H2z');
+
+  function stopPreview() {
+    if (previewSrc) {
+      previewSrc.onended = null;
+      previewSrc.stop();
+      previewSrc = null;
+    }
+    $('btnPreview').innerHTML = PLAY;
+    $('btnPreview').classList.remove('playing');
+    $('btnPreview').setAttribute('aria-label', 'Play audio preview');
+  }
+  stopPreview();
+
+  $('btnPreview').onclick = e => {
+    e.stopPropagation();
+    if (previewSrc) return stopPreview();
+    if (!audioBuffer) return;
+    previewCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    previewCtx.resume();
+    previewSrc = previewCtx.createBufferSource();
+    previewSrc.buffer = audioBuffer;
+    previewSrc.connect(previewCtx.destination);
+    previewSrc.onended = stopPreview;
+    previewSrc.start(0, audioTrimStart, DURATION);
+    $('btnPreview').innerHTML = STOP;
+    $('btnPreview').classList.add('playing');
+    $('btnPreview').setAttribute('aria-label', 'Stop audio preview');
+  };
+  $('btnGenerate').addEventListener('click', stopPreview);
+  $('btnReset').addEventListener('click', stopPreview);
+
+  const sheet = show => { $('audioSheet').hidden = !show; };
+  $('btnAudio').onclick = () => { sheet(true); $('pickAudio').focus(); };
+  $('pickAudio').onclick = () => { sheet(false); $('inAudio').click(); };
+  $('pickVideo').onclick = () => { sheet(false); $('inVideo').click(); };
+  $('sheetClose').onclick = () => sheet(false);
+  $('audioSheet').onclick = e => { if (e.target === $('audioSheet')) sheet(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape') sheet(false); });
+
+  $('inVideo').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    stopPreview();
+    setNotice('Extracting audio from video…', '');
+    $('btnGenerate').disabled = true;
+    let wav;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+        wav = toWav(decoded, leadTrim(decoded));
+      } finally {
+        ctx.close();
+      }
+    } catch {
+      return updateUI('No audio track found in that video. Try another video or an MP3 file.', 'warn');
+    }
+    await analyzeAudio(wav);
+    if (!audioBuffer) return;
+    const length = Math.min(DURATION, audioBuffer.duration - audioTrimStart).toFixed(1);
+    updateUI(`Audio extracted from video (${length}s) — ready to generate.`, 'ok');
+    try { await put('audio_blob', audioBlob); } catch {
+      updateUI('Audio is ready, but it could not be saved for next time.', 'warn');
+    }
+  };
+
+  const bgLayer = $('bgFx');
+  for (let i = 0; i < 28; i++) {
+    const mote = document.createElement('i');
+    const dur = 9 + Math.random() * 10;
+    mote.style.cssText = `left:${Math.random() * 100}%;animation-duration:${dur}s;animation-delay:${-Math.random() * dur}s`;
+    bgLayer.appendChild(mote);
+  }
+
+  $('btnGenerate').onclick = startRender;
+
+  (async () => {
+    try {
+      setTheme(localStorage.nsx_cinema_theme || 'red');
+      if (localStorage.nsx_first) $('inFirst').value = sanitizeName(localStorage.nsx_first);
+      if (localStorage.nsx_last !== undefined) $('inLast').value = sanitizeName(localStorage.nsx_last);
+    } catch {
+      setTheme('red');
+    }
+
+    const savedPhotos = await get('photos_b64');
+    if (savedPhotos?.length) {
+      setNotice('Restoring saved photos…', '');
+      const loaded = (await Promise.all(savedPhotos.map(loadImg))).filter(Boolean);
+      photos = spreadPhotos(loaded);
+    }
+    const savedAudio = await get('audio_blob');
+    if (savedAudio instanceof Blob) {
+      await analyzeAudio(savedAudio);
+    }
+    updateUI();
+  })();
+})();
+</script>
+</body>
+</html>
