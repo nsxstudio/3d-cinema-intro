@@ -1,12 +1,11 @@
 # 3D Cinema Intro Generator — NSX STUDIO
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Launch_App-e11d2a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://nsxstudio.github.io/3d-cinema-intro/)
-[![Zero Backend](https://img.shields.io/badge/100%25_Private-Client--Side_WebGL-00c45a?style=for-the-badge)](https://github.com/nsxstudio/3d-cinema-intro)
+[![100% Private](https://img.shields.io/badge/100%25_Private-Client--Side_WebGL-00c45a?style=for-the-badge)](https://nsxstudio.github.io/3d-cinema-intro/)
 [![Single File](https://img.shields.io/badge/Architecture-Single_HTML_File-1f2430?style=for-the-badge)](index.html)
 
 Turn your personal photos and music into a **36.5-second 3D widescreen (`2.39:1`) cinema title intro** directly inside your browser—with zero servers, zero watermarks, and zero uploads leaving your device.
 
-**[Launch 3D Cinema Intro Generator](https://nsxstudio.github.io/3d-cinema-intro/)**
+[![Launch App](https://img.shields.io/badge/Launch_Live_App-Open_in_Browser-e11d2a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://nsxstudio.github.io/3d-cinema-intro/)
 
 ---
 
@@ -59,18 +58,17 @@ Turn your personal photos and music into a **36.5-second 3D widescreen (`2.39:1`
 
 ---
 
-## Run Locally
+## Run Locally on Your Computer
 
-No `npm install` or build step required:
+No `npm install` or build step required (internet access is only needed to load Three.js and `mp4-muxer` from CDN):
 
 ```bash
 git clone [https://github.com/nsxstudio/3d-cinema-intro.git](https://github.com/nsxstudio/3d-cinema-intro.git)
 cd 3d-cinema-intro
-# Serve with any static server, e.g.:
-npx serve .
+python3 -m http.server 8000
 ```
 
-Then open `http://localhost:3000` in Chrome.
+Then open `http://localhost:8000` in Chrome.
 
 ---
 
